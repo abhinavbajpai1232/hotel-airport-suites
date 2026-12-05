@@ -1,0 +1,706 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171714">
+
+  <title>Hotel Airport Suites | Lucknow</title>
+
+  <meta name="description" content="Explore Hotel Airport Suites in Amausi, Lucknow. Find the location and contact information.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #171714;
+      --surface: #20201c;
+      --text: #f5f1e9;
+      --muted: #aaa69b;
+      --gold: #c4a574;
+      --line: rgba(255,255,255,.13);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "DM Sans", sans-serif;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      transition: opacity .8s ease, visibility .8s ease;
+    }
+
+    .loader.hide {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .loader-content {
+      text-align: center;
+    }
+
+    .loader-name {
+      font-family: "Playfair Display", serif;
+      font-size: clamp(30px, 6vw, 55px);
+      letter-spacing: 5px;
+      animation: pulse 1.5s infinite alternate;
+    }
+
+    .loader-line {
+      height: 1px;
+      width: 160px;
+      background: var(--gold);
+      margin: 20px auto;
+      transform-origin: left;
+      animation: loading 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      from { opacity: .4; }
+      to { opacity: 1; }
+    }
+
+    @keyframes loading {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      padding: 23px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid transparent;
+      transition: .4s ease;
+    }
+
+    .navbar.scrolled {
+      background: rgba(23,23,20,.94);
+      backdrop-filter: blur(15px);
+      border-color: var(--line);
+      padding-top: 15px;
+      padding-bottom: 15px;
+    }
+
+    .brand {
+      font-family: "Playfair Display", serif;
+      font-size: 24px;
+      letter-spacing: 2px;
+    }
+
+    .brand span {
+      color: var(--gold);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 34px;
+      align-items: center;
+      list-style: none;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .nav-links a {
+      color: #e0ddd5;
+      transition: color .3s;
+    }
+
+    .nav-links a:hover {
+      color: var(--gold);
+    }
+
+    .nav-cta {
+      border: 1px solid var(--gold);
+      padding: 12px 20px;
+      color: var(--gold) !important;
+    }
+
+    .menu-btn {
+      display: none;
+      background: none;
+      color: white;
+      border: 0;
+      font-size: 26px;
+      cursor: pointer;
+    }
+
+    .hero {
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: 150px 10% 100px;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(15,15,13,.92), rgba(15,15,13,.55)),
+        linear-gradient(0deg, var(--bg), transparent 40%),
+        url("images/hotel-hero.jpg") center/cover no-repeat;
+    }
+
+    .hero-content {
+      max-width: 850px;
+      position: relative;
+      z-index: 2;
+      animation: heroReveal 1.2s ease both;
+    }
+
+    @keyframes heroReveal {
+      from {
+        opacity: 0;
+        transform: translateY(35px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .eyebrow {
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+
+    .hero h1 {
+      font-family: "Playfair Display", serif;
+      font-size: clamp(52px, 8vw, 105px);
+      line-height: 1.05;
+      font-weight: 400;
+      max-width: 900px;
+    }
+
+    .hero h1 span {
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .hero-description {
+      color: #d0ccc2;
+      max-width: 470px;
+      line-height: 1.9;
+      margin: 28px 0 38px;
+      font-size: 14px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 15px;
+      padding: 16px 25px;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      transition: .35s;
+    }
+
+    .button:hover {
+      background: var(--gold);
+      color: #171714;
+      transform: translateY(-4px);
+    }
+
+    .hero-bottom {
+      position: absolute;
+      bottom: 35px;
+      left: 10%;
+      right: 10%;
+      display: flex;
+      justify-content: space-between;
+      color: #c5c0b5;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .section {
+      padding: 120px 10%;
+    }
+
+    .section-label {
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-bottom: 25px;
+    }
+
+    .section-heading {
+      font-family: "Playfair Display", serif;
+      font-weight: 400;
+      font-size: clamp(38px, 5vw, 65px);
+      line-height: 1.2;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .about-copy {
+      color: var(--muted);
+      line-height: 2;
+      font-size: 14px;
+      margin-top: 25px;
+    }
+
+    .about-visual {
+      min-height: 430px;
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(0deg, rgba(0,0,0,.2), transparent),
+        url("images/hotel-interior.jpg") center/cover,
+        #292820;
+    }
+
+    .about-visual::after {
+      content: "HOTEL AIRPORT SUITES";
+      position: absolute;
+      bottom: 25px;
+      left: 25px;
+      letter-spacing: 3px;
+      font-size: 10px;
+    }
+
+    .location {
+      background: var(--surface);
+    }
+
+    .location-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 70px;
+      align-items: center;
+    }
+
+    .location-details {
+      margin-top: 35px;
+    }
+
+    .detail {
+      padding: 22px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail small {
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+
+    .detail p {
+      color: #ddd8ce;
+      margin-top: 10px;
+      line-height: 1.8;
+      font-size: 14px;
+    }
+
+    .map-frame {
+      width: 100%;
+      min-height: 420px;
+      border: 0;
+      filter: grayscale(1) contrast(.9);
+    }
+
+    .contact {
+      text-align: center;
+      padding: 130px 10%;
+    }
+
+    .contact .section-heading {
+      max-width: 750px;
+      margin: 0 auto 30px;
+    }
+
+    .contact p {
+      color: var(--muted);
+      margin-bottom: 35px;
+      line-height: 1.8;
+    }
+
+    footer {
+      padding: 35px 7%;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(35px);
+      transition: opacity .9s ease, transform .9s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 850px) {
+      .navbar {
+        padding: 20px 6%;
+      }
+
+      .menu-btn {
+        display: block;
+      }
+
+      .nav-links {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        background: var(--bg);
+        display: none;
+        flex-direction: column;
+        padding: 30px;
+        gap: 25px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .nav-links.open {
+        display: flex;
+      }
+
+      .hero {
+        padding-left: 7%;
+        padding-right: 7%;
+      }
+
+      .hero-bottom {
+        left: 7%;
+        right: 7%;
+      }
+
+      .section {
+        padding: 85px 7%;
+      }
+
+      .about-grid,
+      .location-grid {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+
+      .about-visual {
+        min-height: 320px;
+      }
+
+      .map-frame {
+        min-height: 320px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero h1 {
+        font-size: 52px;
+      }
+
+      .hero-bottom {
+        font-size: 8px;
+      }
+
+      .brand {
+        font-size: 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="loader" id="loader">
+    <div class="loader-content">
+      <div class="loader-name">AIRPORT SUITES</div>
+      <div class="loader-line"></div>
+      <small style="letter-spacing:4px;color:#aaa">LUCKNOW</small>
+    </div>
+  </div>
+
+  <header class="navbar" id="navbar">
+    <a href="#" class="brand">AIRPORT<span>.</span>SUITES</a>
+
+    <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
+      ☰
+    </button>
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#location">Location</a></li>
+      <li><a href="#contact" class="nav-cta">Contact</a></li>
+    </ul>
+  </header>
+
+  <main>
+
+    <section class="hero" id="home">
+      <div class="hero-content">
+        <div class="eyebrow">Amausi · Lucknow</div>
+
+        <h1>
+          A stay<br>
+          beyond the <span>ordinary.</span>
+        </h1>
+
+        <p class="hero-description">
+          Discover Hotel Airport Suites, located in Amausi,
+          Lucknow. Explore the property, find its location
+          and get in touch with the hotel.
+        </p>
+
+        <a href="#location" class="button">
+          Explore Location <span>↗</span>
+        </a>
+      </div>
+
+      <div class="hero-bottom">
+        <span>Hotel Airport Suites</span>
+        <span>Lucknow, Uttar Pradesh</span>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <div class="about-grid">
+        <div class="reveal">
+          <div class="section-label">Discover the property</div>
+
+          <h2 class="section-heading">
+            Welcome to<br>
+            Hotel Airport Suites.
+          </h2>
+
+          <p class="about-copy">
+            Hotel Airport Suites is located in Rudraksham,
+            Amausi, Railway Station Road, Sarojini Nagar,
+            Lucknow, Uttar Pradesh.
+
+            <br><br>
+
+            Explore the property's location and contact
+            the hotel directly for information about
+            accommodation, availability and services.
+          </p>
+
+          <a
+            class="button"
+            href="https://www.google.com/maps/place/Hotel+Airport+Suites/@26.7627627,80.8524903,17.5z/"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="margin-top:30px"
+          >
+            View Property <span>↗</span>
+          </a>
+        </div>
+
+        <div class="about-visual reveal" role="img" aria-label="Hotel interior photograph placeholder"></div>
+      </div>
+    </section>
+
+    <section class="section location" id="location">
+      <div class="location-grid">
+
+        <div class="reveal">
+          <div class="section-label">Find us</div>
+
+          <h2 class="section-heading">
+            Your destination<br>
+            in Lucknow.
+          </h2>
+
+          <div class="location-details">
+            <div class="detail">
+              <small>Property</small>
+              <p>Hotel Airport Suites</p>
+            </div>
+
+            <div class="detail">
+              <small>Address</small>
+              <p>
+                Rudraksham, Amausi, Railway Station Road,
+                Sarojini Nagar, Lucknow,
+                Uttar Pradesh 226008, India.
+              </p>
+            </div>
+
+            <div class="detail">
+              <small>Location</small>
+              <p>Amausi, Lucknow, India</p>
+            </div>
+          </div>
+
+          <a
+            class="button"
+            href="https://www.google.com/maps/place/Hotel+Airport+Suites/@26.7627627,80.8524903,17.5z/"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="margin-top:30px"
+          >
+            Open Google Maps <span>↗</span>
+          </a>
+        </div>
+
+        <div class="reveal">
+          <iframe
+            class="map-frame"
+            title="Hotel Airport Suites location map"
+            src="https://maps.google.com/maps?q=26.762276,80.8535307&z=15&output=embed"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen>
+          </iframe>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="contact" id="contact">
+      <div class="section-label reveal">Get in touch</div>
+
+      <h2 class="section-heading reveal">
+        Planning a visit?
+      </h2>
+
+      <p class="reveal">
+        Contact the hotel directly for current room
+        availability, accommodation details and reservations.
+      </p>
+
+      <a
+        class="button reveal"
+        href="https://www.google.com/maps/place/Hotel+Airport+Suites/@26.7627627,80.8524903,17.5z/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Find the Hotel <span>↗</span>
+      </a>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>© <span id="year"></span> HOTEL AIRPORT SUITES</span>
+    <span>AMAUSI · LUCKNOW · INDIA</span>
+  </footer>
+
+  <script>
+    // Loading screen
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        document.getElementById("loader").classList.add("hide");
+      }, 700);
+    });
+
+    // Navbar scroll effect
+    const navbar = document.getElementById("navbar");
+
+    window.addEventListener("scroll", () => {
+      navbar.classList.toggle("scrolled", window.scrollY > 50);
+    });
+
+    // Mobile navigation
+    const menuBtn = document.getElementById("menuBtn");
+    const navLinks = document.getElementById("navLinks");
+
+    menuBtn.addEventListener("click", () => {
+      const isOpen = navLinks.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", String(isOpen));
+      menuBtn.textContent = isOpen ? "×" : "☰";
+    });
+
+    navLinks.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => {
+        navLinks.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+        menuBtn.textContent = "☰";
+      });
+    });
+
+    // Scroll reveal animations
+    const revealElements = document.querySelectorAll(".reveal");
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, {
+        threshold: 0.12
+      });
+
+      revealElements.forEach(element => observer.observe(element));
+    } else {
+      revealElements.forEach(element => element.classList.add("visible"));
+    }
+
+    // Current year
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+
+</body>
+</html>

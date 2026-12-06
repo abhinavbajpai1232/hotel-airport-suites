@@ -88,3 +88,5 @@ management before publication.
 ## Technology
 
 HTML | CSS | JavaScript | GitHub Pages
+
+Deployment configuration updated.

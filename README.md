@@ -90,3 +90,5 @@ management before publication.
 HTML | CSS | JavaScript | GitHub Pages
 
 Deployment configuration updated.
+
+Deployment trigger — December 2026

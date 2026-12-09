@@ -1,4 +1,5 @@
-import { useState } from "react";
+
+import { useState, type FormEvent } from "react";
 
 import heroImage from "../images/MAIN PAGE GALLERY.png";
 import bedroomOne from "../images/BEDROOM 1.png";
@@ -34,7 +35,7 @@ function App() {
 
   const today = new Date().toISOString().split("T")[0];
 
-  function submitBooking(event: React.FormEvent<HTMLFormElement>) {
+  function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const bookingDetails = [

@@ -1,5 +1,6 @@
 
 import { useState, type FormEvent } from "react";
+import { supabase, supabaseConfigured } from "./lib/supabase";
 
 import heroImage from "../images/MAIN PAGE GALLERY.png";
 import bedroomOne from "../images/BEDROOM 1.png";
@@ -10,6 +11,7 @@ import washroom from "../images/WASHROOM.png";
 import signBoard from "../images/SIGN BOARD.png";
 
 type StayType = "hourly" | "overnight";
+type SubmissionStatus = "idle" | "sending" | "success" | "error";
 
 const HOTEL_PHONE = "917007752219";
 
@@ -33,31 +35,58 @@ function App() {
   const [message, setMessage] = useState("");
   const [lightbox, setLightbox] = useState<number | null>(null);
 
-  const today = new Date().toISOString().split("T")[0];
+  const [submissionStatus, setSubmissionStatus] =
+    useState<SubmissionStatus>("idle");
 
-  function submitBooking(event: FormEvent<HTMLFormElement>) {
+  const today = new Date().toLocaleDateString("en-CA");
+
+  async function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const bookingDetails = [
-      "Hello Hotel Airport Suites, I would like to enquire about a reservation.",
-      "",
-      `Name: ${name}`,
-      `Phone: ${phone}`,
-      `Stay type: ${stayType === "hourly" ? "Hourly stay" : "Overnight stay"}`,
-      `Date: ${date}`,
+    if (!supabaseConfigured) {
+      setSubmissionStatus("error");
+      return;
+    }
+
+    setSubmissionStatus("sending");
+
+    const stayLabel =
+      stayType === "hourly" ? "Hourly stay" : "Overnight stay";
+
+    const enquirySubject = `${stayLabel} reservation enquiry`;
+
+    const enquiryMessage = [
+      `Stay type: ${stayLabel}`,
+      `Check-in date: ${date}`,
       `Check-in time: ${time}`,
       `Duration: ${stayType === "hourly" ? `${duration} hours` : "Overnight"}`,
-      `Guests: ${guests}`,
-      `Additional request: ${message || "None"}`,
+      `Number of guests: ${guests}`,
+      `Additional requests: ${message.trim() || "None"}`,
       "",
-      "Please confirm availability and the applicable price.",
+      "This is a reservation enquiry. Availability and tariff require hotel confirmation.",
     ].join("\n");
 
-    window.open(
-      `https://wa.me/${HOTEL_PHONE}?text=${encodeURIComponent(bookingDetails)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    try {
+      const { error } = await supabase.from("enquiries").insert({
+        full_name: name.trim(),
+        phone: phone.trim(),
+        email: null,
+        subject: enquirySubject,
+        message: enquiryMessage,
+        status: "new",
+      });
+
+      if (error) {
+        console.error("Supabase enquiry error:", error);
+        setSubmissionStatus("error");
+        return;
+      }
+
+      setSubmissionStatus("success");
+    } catch (error) {
+      console.error("Enquiry submission failed:", error);
+      setSubmissionStatus("error");
+    }
   }
 
   return (
@@ -92,19 +121,23 @@ function App() {
           <div className="eyebrow light-eyebrow">
             <span /> A PLACE TO PAUSE
           </div>
+
           <h1>
             Your stay.
             <br />
             Your own <i>space.</i>
           </h1>
+
           <p>
             A convenient place to stay in Lucknow, with reservation options
             designed around your schedule.
           </p>
+
           <div className="hero-actions">
             <a className="button button-gold" href="#booking">
               Explore reservations <span>↗</span>
             </a>
+
             <a className="text-link light-link" href="#about">
               Discover the hotel <span>↓</span>
             </a>
@@ -120,6 +153,7 @@ function App() {
 
       <section className="intro-section section-pad" id="about">
         <div className="section-kicker">01 / THE HOTEL</div>
+
         <div className="intro-grid">
           <div>
             <h2>
@@ -128,17 +162,20 @@ function App() {
               fits <i>your journey.</i>
             </h2>
           </div>
+
           <div className="intro-copy">
             <p>
               Welcome to Hotel Airport Suites. Whether you need a short break
               or an overnight stay, get in touch with our team to enquire
               about a reservation.
             </p>
+
             <a className="text-link dark-link" href="#booking">
               Plan your stay <span>↗</span>
             </a>
           </div>
         </div>
+
         <div className="intro-image-wrap">
           <img src={bedroomThree} alt="Hotel room interior" />
           <div className="image-caption">
@@ -150,6 +187,7 @@ function App() {
 
       <section className="booking-section section-pad" id="booking">
         <div className="section-kicker">02 / RESERVATIONS</div>
+
         <div className="booking-heading">
           <div>
             <h2>
@@ -158,6 +196,7 @@ function App() {
               for <i>your plans.</i>
             </h2>
           </div>
+
           <p>
             Share your preferred dates and requirements. Our team will confirm
             availability and the applicable tariff with you.
@@ -170,6 +209,7 @@ function App() {
               <span className="form-kicker">RESERVATION ENQUIRY</span>
               <h3>Let's plan your stay.</h3>
             </div>
+
             <span className="booking-number">HAS / 001</span>
           </div>
 
@@ -177,16 +217,23 @@ function App() {
             <button
               type="button"
               className={stayType === "hourly" ? "stay-tab active" : "stay-tab"}
-              onClick={() => setStayType("hourly")}
+              onClick={() => {
+                setStayType("hourly");
+                setSubmissionStatus("idle");
+              }}
             >
               <span>01</span> Hourly stay
             </button>
+
             <button
               type="button"
               className={
                 stayType === "overnight" ? "stay-tab active" : "stay-tab"
               }
-              onClick={() => setStayType("overnight")}
+              onClick={() => {
+                setStayType("overnight");
+                setSubmissionStatus("idle");
+              }}
             >
               <span>02</span> Overnight stay
             </button>
@@ -251,6 +298,7 @@ function App() {
                   placeholder="Enter your full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  maxLength={120}
                   required
                 />
               </label>
@@ -274,6 +322,7 @@ function App() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   rows={3}
+                  maxLength={1500}
                 />
               </label>
             </div>
@@ -283,9 +332,33 @@ function App() {
                 This is a reservation enquiry, not an instant confirmation.
                 The hotel will confirm availability and pricing.
               </p>
-              <button className="button button-dark" type="submit">
-                Send enquiry <span>↗</span>
+
+              <button
+                className="button button-dark"
+                type="submit"
+                disabled={submissionStatus === "sending"}
+              >
+                {submissionStatus === "sending"
+                  ? "Sending..."
+                  : "Send enquiry"}
+                <span>↗</span>
               </button>
+            </div>
+
+            <div aria-live="polite" role="status">
+              {submissionStatus === "success" && (
+                <p className="form-success">
+                  Your enquiry has been submitted successfully. The hotel
+                  team will contact you to confirm availability and pricing.
+                </p>
+              )}
+
+              {submissionStatus === "error" && (
+                <p className="form-error">
+                  We could not submit your enquiry. Please try again or contact
+                  the hotel directly through WhatsApp.
+                </p>
+              )}
             </div>
           </form>
         </div>
@@ -293,12 +366,14 @@ function App() {
 
       <section className="gallery-section section-pad" id="gallery">
         <div className="section-kicker">03 / A CLOSER LOOK</div>
+
         <div className="gallery-heading">
           <h2>
             The spaces.
             <br />
             <i>The details.</i>
           </h2>
+
           <p>
             Take a look through the hotel's available photographs.
             Select an image to view it in detail.
@@ -315,8 +390,11 @@ function App() {
               aria-label={`View ${item.title}`}
             >
               <img src={item.src} alt={item.title} />
+
               <span className="gallery-label">
-                <span>0{index + 1} / {item.title}</span>
+                <span>
+                  0{index + 1} / {item.title}
+                </span>
                 <span>↗</span>
               </span>
             </button>
@@ -326,6 +404,7 @@ function App() {
 
       <section className="location-section section-pad" id="location">
         <div className="section-kicker">04 / FIND US</div>
+
         <div className="location-grid">
           <div>
             <h2>
@@ -333,6 +412,7 @@ function App() {
               <br />
               way <i>here.</i>
             </h2>
+
             <p className="location-description">
               Hotel Airport Suites
               <br />
@@ -344,6 +424,7 @@ function App() {
               <br />
               Uttar Pradesh 226008, India
             </p>
+
             <a
               className="button button-dark"
               href="https://www.google.com/maps/search/?api=1&query=Hotel+Airport+Suites+Amausi+Lucknow"
@@ -356,6 +437,7 @@ function App() {
 
           <div className="location-visual">
             <img src={signBoard} alt="Hotel Airport Suites signboard" />
+
             <div className="location-overlay">
               <span>HOTEL AIRPORT SUITES</span>
               <span>LUCKNOW, INDIA</span>
@@ -373,6 +455,7 @@ function App() {
             stay <i>started.</i>
           </h2>
         </div>
+
         <div className="contact-actions">
           <a
             className="button button-gold"
@@ -382,9 +465,11 @@ function App() {
           >
             Contact on WhatsApp <span>↗</span>
           </a>
+
           <a className="contact-phone" href="tel:+917007752219">
             +91 70077 52219
           </a>
+
           <small>Contact details should be verified by hotel management.</small>
         </div>
       </section>
@@ -397,6 +482,7 @@ function App() {
             <small>LUCKNOW · UTTAR PRADESH</small>
           </span>
         </a>
+
         <span>© {new Date().getFullYear()} HOTEL AIRPORT SUITES</span>
         <a href="#home">BACK TO TOP ↑</a>
       </footer>
@@ -417,6 +503,7 @@ function App() {
           >
             ×
           </button>
+
           <button
             className="lightbox-arrow lightbox-prev"
             type="button"
@@ -428,11 +515,13 @@ function App() {
           >
             ←
           </button>
+
           <img
             src={gallery[lightbox].src}
             alt={gallery[lightbox].title}
             onClick={(e) => e.stopPropagation()}
           />
+
           <button
             className="lightbox-arrow lightbox-next"
             type="button"
@@ -444,6 +533,7 @@ function App() {
           >
             →
           </button>
+
           <span className="lightbox-caption">
             {gallery[lightbox].title}
           </span>

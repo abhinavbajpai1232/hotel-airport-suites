@@ -21,10 +21,17 @@ const ALLOWED_ROLES: StaffRole[] = ["admin", "manager", "receptionist"];
 
 const STATUS_OPTIONS = [
   { value: "new", label: "New" },
-  { value: "contacted", label: "Contacted" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "rejected", label: "Rejected" },
+  { value: "in_progress", label: "In progress" },
+  { value: "resolved", label: "Resolved" },
+  { value: "spam", label: "Spam" },
 ];
+
+const STATUS_LABELS: Record<string, string> = {
+  new: "New",
+  in_progress: "In progress",
+  resolved: "Resolved",
+  spam: "Spam",
+};
 
 function Admin() {
   const [user, setUser] = useState<User | null>(null);
@@ -72,7 +79,7 @@ function Admin() {
 
     if (enquiryError) {
       setError(
-        "Your staff account was verified, but enquiries could not be loaded. Check the enquiries table's staff SELECT policy."
+        `Your staff account was verified, but enquiries could not be loaded: ${enquiryError.message}`
       );
       setEnquiries([]);
     } else {
@@ -172,24 +179,35 @@ function Admin() {
   }
 
   async function updateStatus(id: string, nextStatus: string) {
+    if (!STATUS_OPTIONS.some((option) => option.value === nextStatus)) {
+      setError("Invalid enquiry status.");
+      return;
+    }
+
     setUpdatingId(id);
     setError("");
     setNotice("");
 
-    const { error: updateError } = await supabase
+    const { data, error: updateError } = await supabase
       .from("enquiries")
       .update({ status: nextStatus })
-      .eq("id", id);
+      .eq("id", id)
+      .select("id, status")
+      .maybeSingle();
 
     if (updateError) {
       setError(`Could not update enquiry: ${updateError.message}`);
+    } else if (!data) {
+      setError(
+        "No enquiry was updated. Check that your staff account has UPDATE permission through the enquiries RLS policy."
+      );
     } else {
       setEnquiries((current) =>
         current.map((item) =>
-          item.id === id ? { ...item, status: nextStatus } : item
+          item.id === id ? { ...item, status: data.status } : item
         )
       );
-      setNotice("Enquiry status updated.");
+      setNotice(`Enquiry marked as ${STATUS_LABELS[data.status] || data.status}.`);
     }
 
     setUpdatingId(null);
@@ -200,6 +218,7 @@ function Admin() {
 
     return enquiries.filter((item) => {
       const matchesStatus = filter === "all" || item.status === filter;
+
       const matchesSearch =
         !term ||
         item.full_name.toLowerCase().includes(term) ||
@@ -215,9 +234,9 @@ function Admin() {
     () => ({
       total: enquiries.length,
       new: enquiries.filter((item) => item.status === "new").length,
-      contacted: enquiries.filter((item) => item.status === "contacted").length,
-      confirmed: enquiries.filter((item) => item.status === "confirmed").length,
-      rejected: enquiries.filter((item) => item.status === "rejected").length,
+      inProgress: enquiries.filter((item) => item.status === "in_progress").length,
+      resolved: enquiries.filter((item) => item.status === "resolved").length,
+      spam: enquiries.filter((item) => item.status === "spam").length,
     }),
     [enquiries]
   );
@@ -371,14 +390,14 @@ function Admin() {
             <small>Awaiting first response</small>
           </article>
           <article className="admin-stat-card stat-contacted">
-            <span>CONTACTED</span>
-            <strong>{counts.contacted}</strong>
-            <small>Follow-up in progress</small>
+            <span>IN PROGRESS</span>
+            <strong>{counts.inProgress}</strong>
+            <small>Being handled by staff</small>
           </article>
           <article className="admin-stat-card stat-confirmed">
-            <span>CONFIRMED</span>
-            <strong>{counts.confirmed}</strong>
-            <small>Marked confirmed by staff</small>
+            <span>RESOLVED</span>
+            <strong>{counts.resolved}</strong>
+            <small>Requests handled</small>
           </article>
         </section>
 
@@ -403,14 +422,14 @@ function Admin() {
             />
 
             <div className="admin-filters">
-              {["all", "new", "contacted", "confirmed", "rejected"].map((item) => (
+              {["all", "new", "in_progress", "resolved", "spam"].map((item) => (
                 <button
                   type="button"
                   key={item}
                   className={filter === item ? "active" : ""}
                   onClick={() => setFilter(item)}
                 >
-                  {item.toUpperCase()}
+                  {item === "all" ? "ALL" : STATUS_LABELS[item].toUpperCase()}
                 </button>
               ))}
             </div>
@@ -464,12 +483,11 @@ function Admin() {
                         className={`admin-status-select status-${item.status}`}
                         value={item.status}
                         disabled={updatingId === item.id}
-                        onChange={(event) => void updateStatus(item.id, event.target.value)}
+                        onChange={(event) =>
+                          void updateStatus(item.id, event.target.value)
+                        }
                         aria-label={`Update status for ${item.full_name}`}
                       >
-                        {!STATUS_OPTIONS.some((option) => option.value === item.status) && (
-                          <option value={item.status}>{item.status}</option>
-                        )}
                         {STATUS_OPTIONS.map((option) => (
                           <option value={option.value} key={option.value}>
                             {option.label}

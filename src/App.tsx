@@ -11,17 +11,23 @@ import washroom from "../images/WASHROOM.png";
 import signBoard from "../images/SIGN BOARD.png";
 
 type StayType = "hourly" | "overnight";
-type SubmissionStatus = "idle" | "sending" | "success" | "error";
 
 const HOTEL_PHONE = "917007752219";
 
+const rooms = [
+  { image: bedroomOne, name: "The Room", number: "01" },
+  { image: bedroomTwo, name: "A Place to Unwind", number: "02" },
+  { image: bedroomThree, name: "Room & Lounge", number: "03" },
+  { image: twinBedroom, name: "Twin Accommodation", number: "04" },
+];
+
 const gallery = [
-  { src: bedroomOne, title: "Room interiors" },
-  { src: bedroomTwo, title: "Guest accommodation" },
-  { src: bedroomThree, title: "Seating and comfort" },
-  { src: twinBedroom, title: "Twin-bed room" },
-  { src: washroom, title: "Washroom" },
-  { src: signBoard, title: "Hotel exterior" },
+  bedroomOne,
+  bedroomTwo,
+  bedroomThree,
+  twinBedroom,
+  washroom,
+  signBoard,
 ];
 
 function App() {
@@ -32,511 +38,473 @@ function App() {
   const [guests, setGuests] = useState("2");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
-  const [lightbox, setLightbox] = useState<number | null>(null);
+  const [email, setEmail] = useState("");
+  const [request, setRequest] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [activeImage, setActiveImage] = useState<number | null>(null);
 
-  const [submissionStatus, setSubmissionStatus] =
-    useState<SubmissionStatus>("idle");
+  const today = new Date(
+    Date.now() - new Date().getTimezoneOffset() * 60000
+  ).toISOString().slice(0, 10);
 
-  const today = new Date().toLocaleDateString("en-CA");
-
-  async function submitBooking(event: FormEvent<HTMLFormElement>) {
+  async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!supabaseConfigured) {
-      setSubmissionStatus("error");
+      setStatus("error");
       return;
     }
 
-    setSubmissionStatus("sending");
+    setStatus("sending");
 
-    const stayLabel =
-      stayType === "hourly" ? "Hourly stay" : "Overnight stay";
+    const stayLabel = stayType === "hourly" ? "Hourly stay" : "Overnight stay";
 
-    const enquirySubject = `${stayLabel} reservation enquiry`;
-
-    const enquiryMessage = [
+    const details = [
       `Stay type: ${stayLabel}`,
       `Check-in date: ${date}`,
       `Check-in time: ${time}`,
       `Duration: ${stayType === "hourly" ? `${duration} hours` : "Overnight"}`,
-      `Number of guests: ${guests}`,
-      `Additional requests: ${message.trim() || "None"}`,
+      `Guests: ${guests}`,
+      `Email: ${email || "Not provided"}`,
+      `Special request: ${request || "None"}`,
       "",
-      "This is a reservation enquiry. Availability and tariff require hotel confirmation.",
+      "Reservation enquiry only. Hotel confirmation required.",
     ].join("\n");
 
     try {
       const { error } = await supabase.from("enquiries").insert({
         full_name: name.trim(),
         phone: phone.trim(),
-        email: null,
-        subject: enquirySubject,
-        message: enquiryMessage,
+        email: email.trim() || null,
+        subject: `${stayLabel} reservation enquiry`,
+        message: details,
         status: "new",
       });
 
       if (error) {
-        console.error("Supabase enquiry error:", error);
-        setSubmissionStatus("error");
+        console.error("Enquiry submission failed:", error);
+        setStatus("error");
         return;
       }
 
-      setSubmissionStatus("success");
+      setStatus("success");
+      setName("");
+      setPhone("");
+      setEmail("");
+      setRequest("");
     } catch (error) {
-      console.error("Enquiry submission failed:", error);
-      setSubmissionStatus("error");
+      console.error(error);
+      setStatus("error");
     }
   }
 
   return (
     <main>
+      <div className="announcement">
+        <span>HOTEL AIRPORT SUITES</span>
+        <span>AMAUSI · LUCKNOW · INDIA</span>
+      </div>
+
       <header className="site-header">
-        <a className="brand" href="#home" aria-label="Hotel Airport Suites home">
-          <span className="brand-mark">A</span>
-          <span className="brand-name">
+        <a href="#home" className="brand">
+          <span className="brand-symbol">A</span>
+          <span className="brand-copy">
             HOTEL AIRPORT SUITES
-            <small>LUCKNOW · UTTAR PRADESH</small>
+            <small>LUCKNOW</small>
           </span>
         </a>
 
-        <nav className="desktop-nav">
+        <nav className="main-nav">
           <a href="#home">Home</a>
-          <a href="#about">The Hotel</a>
+          <a href="#rooms">Accommodation</a>
           <a href="#gallery">Gallery</a>
-          <a href="#booking">Reservations</a>
+          <a href="#hotel">The Hotel</a>
           <a href="#location">Location</a>
         </nav>
 
-        <a className="header-cta" href="#booking">
-          Book a stay <span>↗</span>
+        <a href="#booking" className="nav-book">
+          RESERVE YOUR STAY <span>↗</span>
         </a>
       </header>
 
       <section className="hero" id="home">
-        <img className="hero-image" src={heroImage} alt="Hotel Airport Suites" />
-        <div className="hero-shade" />
+        <img src={heroImage} alt="Hotel Airport Suites" className="hero-photo" />
+        <div className="hero-overlay" />
 
-        <div className="hero-content">
-          <div className="eyebrow light-eyebrow">
-            <span /> A PLACE TO PAUSE
-          </div>
-
+        <div className="hero-inner">
+          <span className="eyebrow hero-eyebrow">WELCOME TO LUCKNOW</span>
           <h1>
-            Your stay.
+            A little space
             <br />
-            Your own <i>space.</i>
+            to call <i>your own.</i>
           </h1>
-
           <p>
-            A convenient place to stay in Lucknow, with reservation options
-            designed around your schedule.
+            Discover Hotel Airport Suites.
+            <br />
+            Your stay, arranged around your journey.
           </p>
-
-          <div className="hero-actions">
-            <a className="button button-gold" href="#booking">
-              Explore reservations <span>↗</span>
-            </a>
-
-            <a className="text-link light-link" href="#about">
-              Discover the hotel <span>↓</span>
-            </a>
-          </div>
+          <a href="#booking" className="gold-button">
+            DISCOVER YOUR STAY <span>↗</span>
+          </a>
         </div>
 
-        <div className="hero-bottom">
-          <span>AMAUSI · LUCKNOW</span>
-          <span>26°45' N&nbsp;&nbsp; 80°51' E</span>
-          <span>HOSPITALITY, AT YOUR PACE</span>
+        <div className="hero-index">
+          <span>26°45' N</span>
+          <span>80°51' E</span>
+          <span>LUCKNOW, INDIA</span>
         </div>
+
+        <div className="hero-scroll">SCROLL TO EXPLORE ↓</div>
       </section>
 
-      <section className="intro-section section-pad" id="about">
-        <div className="section-kicker">01 / THE HOTEL</div>
-
-        <div className="intro-grid">
-          <div>
-            <h2>
-              A stay that
-              <br />
-              fits <i>your journey.</i>
-            </h2>
-          </div>
-
-          <div className="intro-copy">
-            <p>
-              Welcome to Hotel Airport Suites. Whether you need a short break
-              or an overnight stay, get in touch with our team to enquire
-              about a reservation.
-            </p>
-
-            <a className="text-link dark-link" href="#booking">
-              Plan your stay <span>↗</span>
-            </a>
-          </div>
+      <section className="booking-bar" id="booking">
+        <div className="booking-bar-heading">
+          <span className="eyebrow">YOUR JOURNEY STARTS HERE</span>
+          <h2>Plan your stay</h2>
         </div>
 
-        <div className="intro-image-wrap">
-          <img src={bedroomThree} alt="Hotel room interior" />
-          <div className="image-caption">
-            <span>HOTEL AIRPORT SUITES</span>
-            <span>YOUR SPACE IN LUCKNOW</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="booking-section section-pad" id="booking">
-        <div className="section-kicker">02 / RESERVATIONS</div>
-
-        <div className="booking-heading">
-          <div>
-            <h2>
-              Make room
-              <br />
-              for <i>your plans.</i>
-            </h2>
-          </div>
-
-          <p>
-            Share your preferred dates and requirements. Our team will confirm
-            availability and the applicable tariff with you.
-          </p>
-        </div>
-
-        <div className="booking-card">
-          <div className="booking-card-top">
-            <div>
-              <span className="form-kicker">RESERVATION ENQUIRY</span>
-              <h3>Let's plan your stay.</h3>
-            </div>
-
-            <span className="booking-number">HAS / 001</span>
-          </div>
-
-          <div className="stay-tabs">
+        <form className="reservation-form" onSubmit={submitEnquiry}>
+          <div className="stay-selector">
             <button
               type="button"
-              className={stayType === "hourly" ? "stay-tab active" : "stay-tab"}
-              onClick={() => {
-                setStayType("hourly");
-                setSubmissionStatus("idle");
-              }}
+              className={stayType === "hourly" ? "selected" : ""}
+              onClick={() => setStayType("hourly")}
             >
-              <span>01</span> Hourly stay
+              Hourly
             </button>
-
             <button
               type="button"
-              className={
-                stayType === "overnight" ? "stay-tab active" : "stay-tab"
-              }
-              onClick={() => {
-                setStayType("overnight");
-                setSubmissionStatus("idle");
-              }}
+              className={stayType === "overnight" ? "selected" : ""}
+              onClick={() => setStayType("overnight")}
             >
-              <span>02</span> Overnight stay
+              Overnight
             </button>
           </div>
 
-          <form onSubmit={submitBooking}>
-            <div className="form-grid">
-              <label>
-                <span>CHECK-IN DATE</span>
-                <input
-                  type="date"
-                  min={today}
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                />
-              </label>
+          <div className="booking-fields">
+            <label>
+              <span>CHECK-IN DATE</span>
+              <input
+                type="date"
+                min={today}
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                required
+              />
+            </label>
 
-              <label>
-                <span>CHECK-IN TIME</span>
-                <input
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  required
-                />
-              </label>
+            <label>
+              <span>CHECK-IN TIME</span>
+              <input
+                type="time"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                required
+              />
+            </label>
 
-              {stayType === "hourly" && (
-                <label>
-                  <span>STAY DURATION</span>
-                  <select
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                  >
-                    <option value="3">3 hours</option>
-                    <option value="6">6 hours</option>
-                    <option value="9">9 hours</option>
-                    <option value="12">12 hours</option>
-                  </select>
-                </label>
-              )}
-
+            {stayType === "hourly" && (
               <label>
-                <span>NUMBER OF GUESTS</span>
+                <span>DURATION</span>
                 <select
-                  value={guests}
-                  onChange={(e) => setGuests(e.target.value)}
+                  value={duration}
+                  onChange={(event) => setDuration(event.target.value)}
                 >
-                  <option value="1">1 guest</option>
-                  <option value="2">2 guests</option>
-                  <option value="3">3 guests</option>
-                  <option value="4">4 guests</option>
-                  <option value="5+">5+ guests</option>
+                  <option value="3">3 hours</option>
+                  <option value="6">6 hours</option>
+                  <option value="9">9 hours</option>
+                  <option value="12">12 hours</option>
                 </select>
               </label>
+            )}
 
-              <label>
-                <span>YOUR NAME</span>
-                <input
-                  type="text"
-                  placeholder="Enter your full name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  maxLength={120}
-                  required
-                />
-              </label>
-
-              <label>
-                <span>PHONE NUMBER</span>
-                <input
-                  type="tel"
-                  placeholder="Your contact number"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  pattern="[0-9+\-\s()]{8,18}"
-                  required
-                />
-              </label>
-
-              <label className="full-field">
-                <span>ADDITIONAL REQUESTS (OPTIONAL)</span>
-                <textarea
-                  placeholder="Tell us if you have any special requirements..."
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  rows={3}
-                  maxLength={1500}
-                />
-              </label>
-            </div>
-
-            <div className="booking-submit-row">
-              <p>
-                This is a reservation enquiry, not an instant confirmation.
-                The hotel will confirm availability and pricing.
-              </p>
-
-              <button
-                className="button button-dark"
-                type="submit"
-                disabled={submissionStatus === "sending"}
+            <label>
+              <span>GUESTS</span>
+              <select
+                value={guests}
+                onChange={(event) => setGuests(event.target.value)}
               >
-                {submissionStatus === "sending"
-                  ? "Sending..."
-                  : "Send enquiry"}
-                <span>↗</span>
-              </button>
-            </div>
+                <option value="1">1 guest</option>
+                <option value="2">2 guests</option>
+                <option value="3">3 guests</option>
+                <option value="4">4 guests</option>
+                <option value="5+">5+ guests</option>
+              </select>
+            </label>
+          </div>
 
-            <div aria-live="polite" role="status">
-              {submissionStatus === "success" && (
-                <p className="form-success">
-                  Your enquiry has been submitted successfully. The hotel
-                  team will contact you to confirm availability and pricing.
-                </p>
-              )}
+          <div className="booking-contact-fields">
+            <label>
+              <span>YOUR NAME</span>
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Full name"
+                maxLength={120}
+                required
+              />
+            </label>
 
-              {submissionStatus === "error" && (
-                <p className="form-error">
-                  We could not submit your enquiry. Please try again or contact
-                  the hotel directly through WhatsApp.
-                </p>
-              )}
-            </div>
-          </form>
+            <label>
+              <span>PHONE NUMBER</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="Contact number"
+                pattern="[0-9+\-\s()]{8,18}"
+                required
+              />
+            </label>
+
+            <label>
+              <span>EMAIL (OPTIONAL)</span>
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="Email address"
+                maxLength={254}
+              />
+            </label>
+          </div>
+
+          <label className="request-field">
+            <span>SPECIAL REQUESTS</span>
+            <textarea
+              value={request}
+              onChange={(event) => setRequest(event.target.value)}
+              placeholder="Celebrations, preferences or other requirements..."
+              maxLength={1500}
+              rows={3}
+            />
+          </label>
+
+          <div className="booking-action">
+            <p>
+              Your request will be sent to the hotel for availability and
+              tariff confirmation. This is not an instant booking.
+            </p>
+            <button type="submit" disabled={status === "sending"}>
+              {status === "sending" ? "SENDING..." : "SEND ENQUIRY"} <span>↗</span>
+            </button>
+          </div>
+
+          {status === "success" && (
+            <p className="form-success" role="status">
+              Your enquiry has been received. The hotel team will contact you.
+            </p>
+          )}
+
+          {status === "error" && (
+            <p className="form-error" role="alert">
+              Enquiry could not be submitted. Please try again or contact the
+              hotel through WhatsApp.
+            </p>
+          )}
+        </form>
+      </section>
+
+      <section className="editorial-section" id="hotel">
+        <div className="editorial-image">
+          <img src={bedroomThree} alt="Hotel Airport Suites room interior" />
+        </div>
+
+        <div className="editorial-copy">
+          <span className="eyebrow">THE HOTEL · 01</span>
+          <h2>
+            Hospitality
+            <br />
+            with room for
+            <br />
+            <i>your story.</i>
+          </h2>
+          <p>
+            Every journey has its own rhythm. At Hotel Airport Suites,
+            enquire about a stay that works around yours, whether you are
+            planning a short visit or an overnight break.
+          </p>
+          <a href="#rooms" className="underlined-link">
+            EXPLORE ACCOMMODATION <span>↗</span>
+          </a>
         </div>
       </section>
 
-      <section className="gallery-section section-pad" id="gallery">
-        <div className="section-kicker">03 / A CLOSER LOOK</div>
-
-        <div className="gallery-heading">
-          <h2>
-            The spaces.
-            <br />
-            <i>The details.</i>
-          </h2>
-
+      <section className="rooms-section" id="rooms">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">A CLOSER LOOK · 02</span>
+            <h2>Spaces to <i>stay.</i></h2>
+          </div>
           <p>
-            Take a look through the hotel's available photographs.
-            Select an image to view it in detail.
+            Explore the available room photographs.
+            Contact the hotel for room details and current tariffs.
           </p>
         </div>
 
-        <div className="gallery-grid">
-          {gallery.map((item, index) => (
-            <button
-              className={`gallery-item gallery-item-${index + 1}`}
-              key={item.title}
-              type="button"
-              onClick={() => setLightbox(index)}
-              aria-label={`View ${item.title}`}
-            >
-              <img src={item.src} alt={item.title} />
+        <div className="rooms-grid">
+          {rooms.map((room) => (
+            <a href="#booking" className="room-card" key={room.number}>
+              <div className="room-image">
+                <img src={room.image} alt={room.name} />
+                <span className="room-number">{room.number}</span>
+              </div>
+              <div className="room-card-bottom">
+                <h3>{room.name}</h3>
+                <span>ENQUIRE ↗</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
 
-              <span className="gallery-label">
-                <span>
-                  0{index + 1} / {item.title}
-                </span>
-                <span>↗</span>
-              </span>
+      <section className="quote-section">
+        <span className="eyebrow">HOTEL AIRPORT SUITES · LUCKNOW</span>
+        <h2>
+          Your journey.
+          <br />
+          Your time.
+          <br />
+          <i>Your space.</i>
+        </h2>
+        <a href="#booking" className="gold-button">
+          PLAN YOUR STAY <span>↗</span>
+        </a>
+      </section>
+
+      <section className="gallery-section" id="gallery">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">VISUAL JOURNAL · 03</span>
+            <h2>A look <i>inside.</i></h2>
+          </div>
+          <p>Select a photograph to view it in detail.</p>
+        </div>
+
+        <div className="photo-grid">
+          {gallery.map((image, index) => (
+            <button
+              type="button"
+              className={`photo-item photo-${index + 1}`}
+              key={image}
+              onClick={() => setActiveImage(index)}
+              aria-label={`Open photograph ${index + 1}`}
+            >
+              <img src={image} alt={`Hotel photograph ${index + 1}`} />
+              <span>0{index + 1} ↗</span>
             </button>
           ))}
         </div>
       </section>
 
-      <section className="location-section section-pad" id="location">
-        <div className="section-kicker">04 / FIND US</div>
-
-        <div className="location-grid">
-          <div>
-            <h2>
-              Find your
-              <br />
-              way <i>here.</i>
-            </h2>
-
-            <p className="location-description">
-              Hotel Airport Suites
-              <br />
-              Rudraksham, Amausi,
-              <br />
-              Railway Station Road,
-              <br />
-              Sarojini Nagar, Lucknow,
-              <br />
-              Uttar Pradesh 226008, India
-            </p>
-
-            <a
-              className="button button-dark"
-              href="https://www.google.com/maps/search/?api=1&query=Hotel+Airport+Suites+Amausi+Lucknow"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open directions <span>↗</span>
-            </a>
-          </div>
-
-          <div className="location-visual">
-            <img src={signBoard} alt="Hotel Airport Suites signboard" />
-
-            <div className="location-overlay">
-              <span>HOTEL AIRPORT SUITES</span>
-              <span>LUCKNOW, INDIA</span>
-            </div>
-          </div>
+      <section className="location-section" id="location">
+        <div className="location-photo">
+          <img src={signBoard} alt="Hotel Airport Suites signboard" />
         </div>
-      </section>
 
-      <section className="contact-strip">
-        <div>
-          <span className="form-kicker">HAVE A QUESTION?</span>
+        <div className="location-copy">
+          <span className="eyebrow">FIND YOUR WAY · 04</span>
           <h2>
-            Let's get your
+            Meet us
             <br />
-            stay <i>started.</i>
+            in <i>Lucknow.</i>
           </h2>
-        </div>
-
-        <div className="contact-actions">
+          <p>
+            Hotel Airport Suites
+            <br />
+            Rudraksham, Amausi,
+            <br />
+            Railway Station Road,
+            <br />
+            Sarojini Nagar, Lucknow,
+            <br />
+            Uttar Pradesh 226008, India
+          </p>
           <a
-            className="button button-gold"
-            href={`https://wa.me/${HOTEL_PHONE}`}
+            className="underlined-link"
+            href="https://www.google.com/maps/search/?api=1&query=Hotel+Airport+Suites+Amausi+Lucknow"
             target="_blank"
             rel="noreferrer"
           >
-            Contact on WhatsApp <span>↗</span>
+            GET DIRECTIONS ↗
           </a>
-
-          <a className="contact-phone" href="tel:+917007752219">
-            +91 70077 52219
-          </a>
-
-          <small>Contact details should be verified by hotel management.</small>
         </div>
       </section>
 
+      <section className="contact-section">
+        <span className="eyebrow">WE ARE HERE TO HELP</span>
+        <h2>
+          Let's make
+          <br />
+          your stay <i>happen.</i>
+        </h2>
+        <div className="contact-links">
+          <a href={`https://wa.me/${HOTEL_PHONE}`} target="_blank" rel="noreferrer">
+            WHATSAPP THE HOTEL ↗
+          </a>
+          <a href="tel:+917007752219">CALL +91 70077 52219 ↗</a>
+        </div>
+        <small>Contact details should be verified by hotel management.</small>
+      </section>
+
       <footer className="site-footer">
-        <a className="brand footer-brand" href="#home">
-          <span className="brand-mark">A</span>
-          <span className="brand-name">
+        <a href="#home" className="footer-brand">
+          <span className="brand-symbol">A</span>
+          <span>
             HOTEL AIRPORT SUITES
-            <small>LUCKNOW · UTTAR PRADESH</small>
+            <small>LUCKNOW · INDIA</small>
           </span>
         </a>
 
-        <span>© {new Date().getFullYear()} HOTEL AIRPORT SUITES</span>
-        <a href="#home">BACK TO TOP ↑</a>
+        <div className="footer-nav">
+          <a href="#hotel">THE HOTEL</a>
+          <a href="#rooms">ACCOMMODATION</a>
+          <a href="#gallery">GALLERY</a>
+          <a href="#booking">RESERVATIONS</a>
+        </div>
+
+        <span className="copyright">
+          © {new Date().getFullYear()} HOTEL AIRPORT SUITES
+        </span>
       </footer>
 
-      {lightbox !== null && (
-        <div
-          className="lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Photo viewer"
-          onClick={() => setLightbox(null)}
-        >
+      {activeImage !== null && (
+        <div className="image-viewer" onClick={() => setActiveImage(null)}>
           <button
-            className="lightbox-close"
             type="button"
-            onClick={() => setLightbox(null)}
-            aria-label="Close photo"
+            className="viewer-close"
+            onClick={() => setActiveImage(null)}
+            aria-label="Close image"
           >
             ×
           </button>
-
           <button
-            className="lightbox-arrow lightbox-prev"
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightbox((lightbox + gallery.length - 1) % gallery.length);
+            className="viewer-arrow viewer-left"
+            onClick={(event) => {
+              event.stopPropagation();
+              setActiveImage((activeImage + gallery.length - 1) % gallery.length);
             }}
-            aria-label="Previous photo"
+            aria-label="Previous image"
           >
             ←
           </button>
-
           <img
-            src={gallery[lightbox].src}
-            alt={gallery[lightbox].title}
-            onClick={(e) => e.stopPropagation()}
+            src={gallery[activeImage]}
+            alt={`Hotel photograph ${activeImage + 1}`}
+            onClick={(event) => event.stopPropagation()}
           />
-
           <button
-            className="lightbox-arrow lightbox-next"
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightbox((lightbox + 1) % gallery.length);
+            className="viewer-arrow viewer-right"
+            onClick={(event) => {
+              event.stopPropagation();
+              setActiveImage((activeImage + 1) % gallery.length);
             }}
-            aria-label="Next photo"
+            aria-label="Next image"
           >
             →
           </button>
-
-          <span className="lightbox-caption">
-            {gallery[lightbox].title}
-          </span>
         </div>
       )}
     </main>

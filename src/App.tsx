@@ -11,6 +11,7 @@ import washroom from "../images/WASHROOM.png";
 import signBoard from "../images/SIGN BOARD.png";
 
 type StayType = "hourly" | "overnight";
+type FormStatus = "idle" | "sending" | "success" | "email_error" | "error";
 
 const HOTEL_PHONE = "917007752219";
 
@@ -40,7 +41,7 @@ function App() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [request, setRequest] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [status, setStatus] = useState<FormStatus>("idle");
   const [activeImage, setActiveImage] = useState<number | null>(null);
 
   const today = new Date(
@@ -57,7 +58,8 @@ function App() {
 
     setStatus("sending");
 
-    const stayLabel = stayType === "hourly" ? "Hourly stay" : "Overnight stay";
+    const stayLabel =
+      stayType === "hourly" ? "Hourly stay" : "Overnight stay";
 
     const details = [
       `Stay type: ${stayLabel}`,
@@ -72,28 +74,47 @@ function App() {
     ].join("\n");
 
     try {
-      const { error } = await supabase.from("enquiries").insert({
-        full_name: name.trim(),
-        phone: phone.trim(),
-        email: email.trim() || null,
-        subject: `${stayLabel} reservation enquiry`,
-        message: details,
-        status: "new",
-      });
+      // Step 1: Save the enquiry and retrieve its database ID.
+      const { data, error } = await supabase
+        .from("enquiries")
+        .insert({
+          full_name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim() || null,
+          subject: `${stayLabel} reservation enquiry`,
+          message: details,
+          status: "new",
+        })
+        .select("id")
+        .single();
 
-      if (error) {
+      if (error || !data?.id) {
         console.error("Enquiry submission failed:", error);
         setStatus("error");
         return;
       }
 
-      setStatus("success");
+      // Step 2: Ask the Supabase Edge Function to send the email.
+      const { error: notificationError } =
+        await supabase.functions.invoke("send-enquiry-notification", {
+          body: { id: data.id },
+        });
+
+      // The enquiry is already safely saved, even if email delivery fails.
       setName("");
       setPhone("");
       setEmail("");
       setRequest("");
+
+      if (notificationError) {
+        console.error("Email notification failed:", notificationError);
+        setStatus("email_error");
+        return;
+      }
+
+      setStatus("success");
     } catch (error) {
-      console.error(error);
+      console.error("Enquiry error:", error);
       setStatus("error");
     }
   }
@@ -286,13 +307,23 @@ function App() {
               tariff confirmation. This is not an instant booking.
             </p>
             <button type="submit" disabled={status === "sending"}>
-              {status === "sending" ? "SENDING..." : "SEND ENQUIRY"} <span>↗</span>
+              {status === "sending" ? "SENDING..." : "SEND ENQUIRY"}{" "}
+              <span>↗</span>
             </button>
           </div>
 
           {status === "success" && (
             <p className="form-success" role="status">
-              Your enquiry has been received. The hotel team will contact you.
+              Your enquiry has been received. The hotel team will be notified
+              by email and will contact you.
+            </p>
+          )}
+
+          {status === "email_error" && (
+            <p className="form-error" role="status">
+              Your enquiry has been saved successfully, but the email
+              notification could not be sent. The hotel can still view it in
+              the management portal.
             </p>
           )}
 
@@ -309,7 +340,6 @@ function App() {
         <div className="editorial-image">
           <img src={bedroomThree} alt="Hotel Airport Suites room interior" />
         </div>
-
         <div className="editorial-copy">
           <span className="eyebrow">THE HOTEL · 01</span>
           <h2>
@@ -401,7 +431,6 @@ function App() {
         <div className="location-photo">
           <img src={signBoard} alt="Hotel Airport Suites signboard" />
         </div>
-
         <div className="location-copy">
           <span className="eyebrow">FIND YOUR WAY · 04</span>
           <h2>
@@ -478,22 +507,27 @@ function App() {
           >
             ×
           </button>
+
           <button
             type="button"
             className="viewer-arrow viewer-left"
             onClick={(event) => {
               event.stopPropagation();
-              setActiveImage((activeImage + gallery.length - 1) % gallery.length);
+              setActiveImage(
+                (activeImage + gallery.length - 1) % gallery.length
+              );
             }}
             aria-label="Previous image"
           >
             ←
           </button>
+
           <img
             src={gallery[activeImage]}
             alt={`Hotel photograph ${activeImage + 1}`}
             onClick={(event) => event.stopPropagation()}
           />
+
           <button
             type="button"
             className="viewer-arrow viewer-right"

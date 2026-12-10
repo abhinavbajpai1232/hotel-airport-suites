@@ -67,40 +67,38 @@ function App() {
       `Check-in time: ${time}`,
       `Duration: ${stayType === "hourly" ? `${duration} hours` : "Overnight"}`,
       `Guests: ${guests}`,
-      `Email: ${email || "Not provided"}`,
-      `Special request: ${request || "None"}`,
+      `Email: ${email.trim() || "Not provided"}`,
+      `Special request: ${request.trim() || "None"}`,
       "",
       "Reservation enquiry only. Hotel confirmation required.",
     ].join("\n");
 
     try {
-      // Step 1: Save the enquiry and retrieve its database ID.
-      const { data, error } = await supabase
-        .from("enquiries")
-        .insert({
-          full_name: name.trim(),
-          phone: phone.trim(),
-          email: email.trim() || null,
-          subject: `${stayLabel} reservation enquiry`,
-          message: details,
-          status: "new",
-        })
-        .select("id")
-        .single();
+      // Step 1: Submit through the restricted public database function.
+      const { data: enquiryId, error: enquiryError } = await supabase.rpc(
+        "submit_public_enquiry",
+        {
+          p_full_name: name.trim(),
+          p_phone: phone.trim(),
+          p_email: email.trim() || null,
+          p_subject: `${stayLabel} reservation enquiry`,
+          p_message: details,
+        }
+      );
 
-      if (error || !data?.id) {
-        console.error("Enquiry submission failed:", error);
+      if (enquiryError || !enquiryId) {
+        console.error("Enquiry submission failed:", enquiryError);
         setStatus("error");
         return;
       }
 
-      // Step 2: Invoke the deployed Edge Function.
+      // Step 2: Send the saved enquiry ID to the email notification function.
       const { error: notificationError } =
         await supabase.functions.invoke("super-handler", {
-          body: { id: data.id },
+          body: { id: enquiryId },
         });
 
-      // The enquiry is already saved, even if email delivery fails.
+      // The enquiry remains saved even if email delivery fails.
       setName("");
       setPhone("");
       setEmail("");
@@ -314,7 +312,7 @@ function App() {
 
           {status === "success" && (
             <p className="form-success" role="status">
-              Your enquiry has been received. The hotel team will be notified
+              Your enquiry has been received. The hotel team has been notified
               by email and will contact you.
             </p>
           )}
@@ -468,7 +466,11 @@ function App() {
           your stay <i>happen.</i>
         </h2>
         <div className="contact-links">
-          <a href={`https://wa.me/${HOTEL_PHONE}`} target="_blank" rel="noreferrer">
+          <a
+            href={`https://wa.me/${HOTEL_PHONE}`}
+            target="_blank"
+            rel="noreferrer"
+          >
             WHATSAPP THE HOTEL ↗
           </a>
           <a href="tel:+917007752219">CALL +91 70077 52219 ↗</a>

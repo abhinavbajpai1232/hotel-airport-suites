@@ -94,13 +94,13 @@ function App() {
         return;
       }
 
-      // Step 2: Ask the Supabase Edge Function to send the email.
+      // Step 2: Invoke the deployed Edge Function.
       const { error: notificationError } =
-        await supabase.functions.invoke("send-enquiry-notification", {
+        await supabase.functions.invoke("super-handler", {
           body: { id: data.id },
         });
 
-      // The enquiry is already safely saved, even if email delivery fails.
+      // The enquiry is already saved, even if email delivery fails.
       setName("");
       setPhone("");
       setEmail("");

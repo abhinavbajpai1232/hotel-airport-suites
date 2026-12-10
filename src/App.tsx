@@ -11,7 +11,12 @@ import washroom from "../images/WASHROOM.png";
 import signBoard from "../images/SIGN BOARD.png";
 
 type StayType = "hourly" | "overnight";
-type FormStatus = "idle" | "sending" | "success" | "email_error" | "error";
+type FormStatus =
+  | "idle"
+  | "sending"
+  | "success"
+  | "email_error"
+  | "error";
 
 const HOTEL_PHONE = "917007752219";
 
@@ -46,12 +51,15 @@ function App() {
 
   const today = new Date(
     Date.now() - new Date().getTimezoneOffset() * 60000
-  ).toISOString().slice(0, 10);
+  )
+    .toISOString()
+    .slice(0, 10);
 
   async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!supabaseConfigured) {
+      console.error("Supabase is not configured.");
       setStatus("error");
       return;
     }
@@ -65,7 +73,9 @@ function App() {
       `Stay type: ${stayLabel}`,
       `Check-in date: ${date}`,
       `Check-in time: ${time}`,
-      `Duration: ${stayType === "hourly" ? `${duration} hours` : "Overnight"}`,
+      `Duration: ${
+        stayType === "hourly" ? `${duration} hours` : "Overnight"
+      }`,
       `Guests: ${guests}`,
       `Email: ${email.trim() || "Not provided"}`,
       `Special request: ${request.trim() || "None"}`,
@@ -74,7 +84,7 @@ function App() {
     ].join("\n");
 
     try {
-      // Step 1: Submit through the restricted public database function.
+      // STEP 1: Save the enquiry through the restricted Supabase RPC.
       const { data: enquiryId, error: enquiryError } = await supabase.rpc(
         "submit_public_enquiry",
         {
@@ -87,32 +97,32 @@ function App() {
       );
 
       if (enquiryError || !enquiryId) {
-        console.error("Enquiry submission failed:", enquiryError);
+        console.error("Enquiry database error:", enquiryError);
         setStatus("error");
         return;
       }
 
-      // Step 2: Send the saved enquiry ID to the email notification function.
+      // STEP 2: Trigger the hotel email notification.
       const { error: notificationError } =
         await supabase.functions.invoke("super-handler", {
           body: { id: enquiryId },
         });
 
-      // The enquiry remains saved even if email delivery fails.
+      // The enquiry is already saved, even if email delivery fails.
       setName("");
       setPhone("");
       setEmail("");
       setRequest("");
 
       if (notificationError) {
-        console.error("Email notification failed:", notificationError);
+        console.error("Email notification error:", notificationError);
         setStatus("email_error");
         return;
       }
 
       setStatus("success");
     } catch (error) {
-      console.error("Enquiry error:", error);
+      console.error("Unexpected enquiry error:", error);
       setStatus("error");
     }
   }
@@ -147,11 +157,17 @@ function App() {
       </header>
 
       <section className="hero" id="home">
-        <img src={heroImage} alt="Hotel Airport Suites" className="hero-photo" />
+        <img
+          src={heroImage}
+          alt="Hotel Airport Suites"
+          className="hero-photo"
+        />
         <div className="hero-overlay" />
 
         <div className="hero-inner">
-          <span className="eyebrow hero-eyebrow">WELCOME TO LUCKNOW</span>
+          <span className="eyebrow hero-eyebrow">
+            WELCOME TO LUCKNOW
+          </span>
           <h1>
             A little space
             <br />
@@ -312,23 +328,23 @@ function App() {
 
           {status === "success" && (
             <p className="form-success" role="status">
-              Your enquiry has been received. The hotel team has been notified
-              by email and will contact you.
+              Your enquiry has been received. The hotel team has been
+              notified by email and will contact you.
             </p>
           )}
 
           {status === "email_error" && (
             <p className="form-error" role="status">
               Your enquiry has been saved successfully, but the email
-              notification could not be sent. The hotel can still view it in
-              the management portal.
+              notification could not be sent. The hotel can still view it
+              in the management portal.
             </p>
           )}
 
           {status === "error" && (
             <p className="form-error" role="alert">
-              Enquiry could not be submitted. Please try again or contact the
-              hotel through WhatsApp.
+              Enquiry could not be submitted. Please try again or contact
+              the hotel through WhatsApp.
             </p>
           )}
         </form>
@@ -336,7 +352,10 @@ function App() {
 
       <section className="editorial-section" id="hotel">
         <div className="editorial-image">
-          <img src={bedroomThree} alt="Hotel Airport Suites room interior" />
+          <img
+            src={bedroomThree}
+            alt="Hotel Airport Suites room interior"
+          />
         </div>
         <div className="editorial-copy">
           <span className="eyebrow">THE HOTEL · 01</span>
@@ -362,7 +381,9 @@ function App() {
         <div className="section-heading">
           <div>
             <span className="eyebrow">A CLOSER LOOK · 02</span>
-            <h2>Spaces to <i>stay.</i></h2>
+            <h2>
+              Spaces to <i>stay.</i>
+            </h2>
           </div>
           <p>
             Explore the available room photographs.
@@ -404,7 +425,9 @@ function App() {
         <div className="section-heading">
           <div>
             <span className="eyebrow">VISUAL JOURNAL · 03</span>
-            <h2>A look <i>inside.</i></h2>
+            <h2>
+              A look <i>inside.</i>
+            </h2>
           </div>
           <p>Select a photograph to view it in detail.</p>
         </div>
@@ -418,7 +441,10 @@ function App() {
               onClick={() => setActiveImage(index)}
               aria-label={`Open photograph ${index + 1}`}
             >
-              <img src={image} alt={`Hotel photograph ${index + 1}`} />
+              <img
+                src={image}
+                alt={`Hotel photograph ${index + 1}`}
+              />
               <span>0{index + 1} ↗</span>
             </button>
           ))}
@@ -475,7 +501,9 @@ function App() {
           </a>
           <a href="tel:+917007752219">CALL +91 70077 52219 ↗</a>
         </div>
-        <small>Contact details should be verified by hotel management.</small>
+        <small>
+          Contact details should be verified by hotel management.
+        </small>
       </section>
 
       <footer className="site-footer">
@@ -500,7 +528,10 @@ function App() {
       </footer>
 
       {activeImage !== null && (
-        <div className="image-viewer" onClick={() => setActiveImage(null)}>
+        <div
+          className="image-viewer"
+          onClick={() => setActiveImage(null)}
+        >
           <button
             type="button"
             className="viewer-close"
